@@ -244,7 +244,7 @@ public class PigeonEntity extends BirdEntity {
 
     @Override
     public float getFlightProgress(float partialTick) {
-        if (!this.isFlying() || this.isPerched() || this.isBirdOnGround()) {
+        if (!this.isFlying() || this.isPerched()) {
             return 0.0F;
         }
         return super.getFlightProgress(partialTick);
@@ -254,7 +254,7 @@ public class PigeonEntity extends BirdEntity {
     public void aiStep() {
         super.aiStep();
         if (!this.level().isClientSide()) {
-            boolean grounded = this.isPerched() || this.isBirdOnGround();
+            boolean grounded = this.isPerched() || (!this.isRelocating() && this.startleTicks <= 0 && this.isBirdOnGround());
             if (grounded) {
                 if (this.isFlying()) {
                     this.setFlying(false);
@@ -383,6 +383,7 @@ public class PigeonEntity extends BirdEntity {
             }
 
             // Rapid, explosive takeoff impulse
+            this.pigeon.setRelocating(true);
             this.pigeon.setFlying(true);
             this.pigeon.setOnGround(false);
             this.pigeon.setDeltaMovement(fleeDir.x * 0.55, 0.50, fleeDir.z * 0.55);
@@ -438,6 +439,9 @@ public class PigeonEntity extends BirdEntity {
         @Override
         public void tick() {
             this.flightTicks++;
+            if (!this.pigeon.isFlying()) {
+                this.pigeon.setFlying(true);
+            }
             Vec3 myPos = this.pigeon.position();
             Vec3 toTarget = this.targetLandingPos.subtract(myPos);
             double horizDist = Math.sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
@@ -480,6 +484,7 @@ public class PigeonEntity extends BirdEntity {
         }
 
         private void land() {
+            this.pigeon.setRelocating(false);
             this.pigeon.setDeltaMovement(Vec3.ZERO);
             this.pigeon.setFlying(false);
             this.pigeon.setNoGravity(false);
@@ -495,6 +500,7 @@ public class PigeonEntity extends BirdEntity {
 
         @Override
         public void stop() {
+            this.pigeon.setRelocating(false);
             this.pigeon.setFlying(false);
             this.pigeon.setNoGravity(false);
             this.targetLandingPos = null;
@@ -601,6 +607,9 @@ public class PigeonEntity extends BirdEntity {
         @Override
         public void tick() {
             this.flightTicks++;
+            if (!this.pigeon.isFlying()) {
+                this.pigeon.setFlying(true);
+            }
             Vec3 myPos = this.pigeon.position();
             Vec3 toTarget = this.targetLandingPos.subtract(myPos);
             double horizDist = Math.sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z);
@@ -708,6 +717,9 @@ public class PigeonEntity extends BirdEntity {
             if (this.pigeon.isBirdOnGround() || (this.pigeon.horizontalCollision && this.pigeon.fallDistance < 0.6F)) {
                 land();
                 return;
+            }
+            if (!this.pigeon.isFlying()) {
+                this.pigeon.setFlying(true);
             }
 
             Level level = this.pigeon.level();
