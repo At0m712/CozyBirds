@@ -5,7 +5,7 @@ import atom.cozybirds.entity.BirdEntity;
 import atom.cozybirds.entity.magpie.MagpieEntity;
 import atom.cozybirds.entity.pigeon.PigeonEntity;
 import atom.cozybirds.registry.ModEntities;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -31,8 +31,10 @@ import java.util.UUID;
 public class BirdWorldSpawner {
     private static int tickCounter = 0;
 
-    public static void init() {
-        ServerTickEvents.END_WORLD_TICK.register(BirdWorldSpawner::tickWorld);
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            tickWorld(serverLevel);
+        }
     }
 
     private static void tickWorld(ServerLevel level) {
@@ -141,10 +143,10 @@ public class BirdWorldSpawner {
 
             boolean inAir;
             int flockSize;
-            if (species == ModEntities.MAGPIE) {
+            if (species == ModEntities.MAGPIE.get()) {
                 flockSize = 20 + random.nextInt(21);
                 inAir = true;
-            } else if (species == ModEntities.PIGEON) {
+            } else if (species == ModEntities.PIGEON.get()) {
                 flockSize = isStructure ? (4 + random.nextInt(6)) : (3 + random.nextInt(4));
                 inAir = false; // Pigeons naturally spawn on rooftops, chains, fences, or ground in feeding groups
             } else {
@@ -160,14 +162,14 @@ public class BirdWorldSpawner {
             MagpieEntity magpieLeader = null;
 
             for (int i = 0; i < flockSize; i++) {
-                int spread = (species == ModEntities.MAGPIE) ? 5 : (isStructure ? 10 : 8);
+                int spread = (species == ModEntities.MAGPIE.get()) ? 5 : (isStructure ? 10 : 8);
                 int ox = (i == 0) ? 0 : (random.nextInt(spread) - (spread / 2));
                 int oz = (i == 0) ? 0 : (random.nextInt(spread) - (spread / 2));
                 int sy = level.getHeight(Heightmap.Types.WORLD_SURFACE, spawnX + ox, spawnZ + oz);
 
                 BirdEntity bird = species.create(level);
                 if (bird != null) {
-                    if (species == ModEntities.PIGEON) {
+                    if (species == ModEntities.PIGEON.get()) {
                         // Check if we can perch on a rooftop, fence, chain, wall, or leaves
                         BlockPos perch = findSpawnPerch(level, spawnX + ox, sy, spawnZ + oz, random);
                         boolean shouldPerch = perch != null && (isStructure ? (random.nextFloat() < 0.65F) : (random.nextFloat() < 0.40F));
@@ -262,22 +264,22 @@ public class BirdWorldSpawner {
         boolean magpieOk = BirdSpawnConfig.MAGPIE_SPAWN_ENABLED;
 
         if (!pigeonOk && !magpieOk) return null;
-        if (!pigeonOk) return ModEntities.MAGPIE;
-        if (!magpieOk) return ModEntities.PIGEON;
+        if (!pigeonOk) return ModEntities.MAGPIE.get();
+        if (!magpieOk) return ModEntities.PIGEON.get();
 
         // In villages and structures: pigeons strongly preferred!
         if (isStructure) {
-            return random.nextInt(10) < 8 ? ModEntities.PIGEON : ModEntities.MAGPIE;
+            return random.nextInt(10) < 8 ? ModEntities.PIGEON.get() : ModEntities.MAGPIE.get();
         }
 
         // Both are enabled: distribute according to biome
         if (biomeHolder.is(BiomeTags.IS_FOREST) || biomeHolder.is(BiomeTags.IS_TAIGA)) {
-            return random.nextInt(10) < 7 ? ModEntities.MAGPIE : ModEntities.PIGEON;
+            return random.nextInt(10) < 7 ? ModEntities.MAGPIE.get() : ModEntities.PIGEON.get();
         }
 
         if (random.nextInt(10) < 6) {
-            return ModEntities.PIGEON;
+            return ModEntities.PIGEON.get();
         }
-        return ModEntities.MAGPIE;
+        return ModEntities.MAGPIE.get();
     }
 }

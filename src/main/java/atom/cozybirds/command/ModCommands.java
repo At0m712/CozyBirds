@@ -8,7 +8,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -26,8 +26,8 @@ public class ModCommands {
     private static final SuggestionProvider<CommandSourceStack> SPECIES_SUGGESTIONS =
             (context, builder) -> SharedSuggestionProvider.suggest(SPECIES_LIST, builder);
 
-    public static void init() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        register(event.getDispatcher());
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -146,7 +146,7 @@ public class ModCommands {
 
         if (s.equals("pigeon") || s.equals("pigeons")) {
             for (int i = 0; i < count; i++) {
-                PigeonEntity pigeon = ModEntities.PIGEON.create(level);
+                PigeonEntity pigeon = ModEntities.PIGEON.get().create(level);
                 if (pigeon != null) {
                     double ox = (player.getRandom().nextDouble() - 0.5) * 4.0;
                     double oz = (player.getRandom().nextDouble() - 0.5) * 4.0;
@@ -166,7 +166,7 @@ public class ModCommands {
             double pz = player.getZ();
 
             for (int i = 0; i < count; i++) {
-                MagpieEntity magpie = ModEntities.MAGPIE.create(level);
+                MagpieEntity magpie = ModEntities.MAGPIE.get().create(level);
                 if (magpie != null) {
                     magpie.setFlockId(flockUuid);
                     double ox = (player.getRandom().nextDouble() - 0.5) * 3.0;

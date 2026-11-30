@@ -86,7 +86,7 @@ public class MagpieEntity extends BirdEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-        MagpieEntity baby = ModEntities.MAGPIE.create(level);
+        MagpieEntity baby = ModEntities.MAGPIE.get().create(level);
         if (baby != null) {
             baby.setFlockId(this.getFlockId());
             if (this.hasFlockLeader()) {

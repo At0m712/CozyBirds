@@ -1,31 +1,27 @@
 package atom.cozybirds.client;
 
-import atom.cozybirds.client.model.*;
-import atom.cozybirds.client.renderer.*;
+import atom.cozybirds.CozyBirds;
+import atom.cozybirds.client.model.MagpieModel;
+import atom.cozybirds.client.model.PigeonModel;
+import atom.cozybirds.client.renderer.MagpieRenderer;
+import atom.cozybirds.client.renderer.PigeonRenderer;
 import atom.cozybirds.registry.ModEntities;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-public class CozyBirdsClient implements ClientModInitializer {
-    @Override
-    public void onInitializeClient() {
-        // Register Model Layers (V1: Pigeon & Magpie)
-        EntityModelLayerRegistry.registerModelLayer(PigeonModel.LAYER_LOCATION, PigeonModel::createBodyLayer);
-        EntityModelLayerRegistry.registerModelLayer(MagpieModel.LAYER_LOCATION, MagpieModel::createBodyLayer);
-        /* V2 birds: commented for V1
-        ModelLayerRegistry.registerModelLayer(FalconModel.LAYER_LOCATION, FalconModel::createBodyLayer);
-        ModelLayerRegistry.registerModelLayer(FlamingoModel.LAYER_LOCATION, FlamingoModel::createBodyLayer);
-        ModelLayerRegistry.registerModelLayer(GoldenEagleModel.LAYER_LOCATION, GoldenEagleModel::createBodyLayer);
-        */
+@EventBusSubscriber(modid = CozyBirds.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public class CozyBirdsClient {
+    @SubscribeEvent
+    public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(PigeonModel.LAYER_LOCATION, PigeonModel::createBodyLayer);
+        event.registerLayerDefinition(MagpieModel.LAYER_LOCATION, MagpieModel::createBodyLayer);
+    }
 
-        // Register Entity Renderers (V1: Pigeon & Magpie)
-        EntityRendererRegistry.register(ModEntities.PIGEON, PigeonRenderer::new);
-        EntityRendererRegistry.register(ModEntities.MAGPIE, MagpieRenderer::new);
-        /* V2 birds: commented for V1
-        EntityRendererRegistry.register(ModEntities.FALCON, FalconRenderer::new);
-        EntityRendererRegistry.register(ModEntities.FLAMINGO, FlamingoRenderer::new);
-        EntityRendererRegistry.register(ModEntities.GOLDEN_EAGLE, GoldenEagleRenderer::new);
-        */
+    @SubscribeEvent
+    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.PIGEON.get(), PigeonRenderer::new);
+        event.registerEntityRenderer(ModEntities.MAGPIE.get(), MagpieRenderer::new);
     }
 }

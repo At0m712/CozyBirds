@@ -233,7 +233,7 @@ public class PigeonEntity extends BirdEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-        PigeonEntity baby = ModEntities.PIGEON.create(level);
+        PigeonEntity baby = ModEntities.PIGEON.get().create(level);
         if (baby != null && otherParent instanceof PigeonEntity otherPigeon) {
             baby.setVariant(this.random.nextBoolean() ? this.getVariant() : otherPigeon.getVariant());
         }

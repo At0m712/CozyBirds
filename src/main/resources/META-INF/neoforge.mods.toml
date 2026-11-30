@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="CC0-1.0"
+
+[[mods]]
+modId="cozybirds"
+version="${version}"
+displayName="CozyBirds"
+logoFile="assets/cozybirds/icon.png"
+authors="At0m"
+description='''
+CozyBirds brings Minecraft's skies and cities to life with realistic pigeons and flocks of magpies.
+'''
+
+[[dependencies.cozybirds]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cozybirds]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"
