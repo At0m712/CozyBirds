@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "#": {
+      "item": "minecraft:stick"
+    },
+    "F": {
+      "tag": "cozybirds:feathers"
+    },
+    "Y": {
+      "item": "minecraft:flint"
+    }
+  },
+  "pattern": [
+    "Y",
+    "#",
+    "F"
+  ],
+  "result": {
+    "count": 4,
+    "item": "minecraft:arrow"
+  }
+}

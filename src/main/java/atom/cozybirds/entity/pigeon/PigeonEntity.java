@@ -79,11 +79,11 @@ public class PigeonEntity extends BirdEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_VARIANT_ID, PigeonVariant.CITY.getId());
-        builder.define(DATA_ACTION, ACTION_NONE);
-        builder.define(DATA_FLYING, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_VARIANT_ID, PigeonVariant.CITY.getId());
+        this.entityData.define(DATA_ACTION, ACTION_NONE);
+        this.entityData.define(DATA_FLYING, false);
     }
 
     @Override
@@ -197,10 +197,11 @@ public class PigeonEntity extends BirdEntity {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        MobSpawnType spawnReason, SpawnGroupData spawnGroupData) {
+                                        MobSpawnType spawnReason, SpawnGroupData spawnGroupData,
+                                        CompoundTag dataTag) {
         PigeonVariant[] variants = PigeonVariant.values();
         this.setVariant(variants[this.random.nextInt(variants.length)]);
-        return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
+        return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData, dataTag);
     }
 
     @Override
@@ -209,7 +210,8 @@ public class PigeonEntity extends BirdEntity {
         this.goalSelector.addGoal(1, new BirdFleeExplosionGoal(this));
         this.goalSelector.addGoal(2, new PanicGoal(this, 1.4));
         this.goalSelector.addGoal(3, new BreedGoal(this, 1.0));
-        this.goalSelector.addGoal(3, new TemptGoal(this, 1.1, this::isFood, false));
+        this.goalSelector.addGoal(3, new TemptGoal(this, 1.1, net.minecraft.world.item.crafting.Ingredient.of(
+                Items.WHEAT_SEEDS, Items.PUMPKIN_SEEDS, Items.MELON_SEEDS, Items.BEETROOT_SEEDS, Items.BREAD), false));
         this.goalSelector.addGoal(4, new PigeonStartleFleeGoal(this));
         this.goalSelector.addGoal(5, new PigeonRelocateFlightGoal(this));
         this.goalSelector.addGoal(6, new PigeonAirDescentGoal(this));

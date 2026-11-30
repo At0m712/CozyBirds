@@ -5,7 +5,7 @@ import atom.cozybirds.entity.BirdEntity;
 import atom.cozybirds.entity.magpie.MagpieEntity;
 import atom.cozybirds.entity.pigeon.PigeonEntity;
 import atom.cozybirds.registry.ModEntities;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -31,8 +31,8 @@ import java.util.UUID;
 public class BirdWorldSpawner {
     private static int tickCounter = 0;
 
-    public static void onLevelTick(LevelTickEvent.Post event) {
-        if (event.getLevel() instanceof ServerLevel serverLevel) {
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel serverLevel) {
             tickWorld(serverLevel);
         }
     }

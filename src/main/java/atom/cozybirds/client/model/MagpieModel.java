@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 
 public class MagpieModel extends HierarchicalModel<MagpieEntity> {
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(CozyBirds.MOD_ID, "magpie"), "main");
+            new ModelLayerLocation(new ResourceLocation(CozyBirds.MOD_ID, "magpie"), "main");
 
     private final ModelPart root;
     private final ModelPart body;

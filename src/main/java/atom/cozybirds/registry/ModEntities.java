@@ -5,33 +5,33 @@ import atom.cozybirds.entity.magpie.MagpieEntity;
 import atom.cozybirds.entity.pigeon.PigeonEntity;
 import atom.cozybirds.entity.spawner.BirdSpawnConfig;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
-            DeferredRegister.create(Registries.ENTITY_TYPE, CozyBirds.MOD_ID);
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, CozyBirds.MOD_ID);
 
-    public static final DeferredHolder<EntityType<?>, EntityType<PigeonEntity>> PIGEON = ENTITY_TYPES.register("pigeon",
+    public static final RegistryObject<EntityType<PigeonEntity>> PIGEON = ENTITY_TYPES.register("pigeon",
             () -> EntityType.Builder.of(PigeonEntity::new, MobCategory.AMBIENT)
                     .sized(0.4F, 0.5F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("pigeon"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<MagpieEntity>> MAGPIE = ENTITY_TYPES.register("magpie",
+    public static final RegistryObject<EntityType<MagpieEntity>> MAGPIE = ENTITY_TYPES.register("magpie",
             () -> EntityType.Builder.of(MagpieEntity::new, MobCategory.AMBIENT)
                     .sized(0.35F, 0.35F)
                     .clientTrackingRange(10)
@@ -58,10 +58,10 @@ public class ModEntities {
         event.put(MAGPIE.get(), MagpieEntity.createMagpieAttributes().build());
     }
 
-    public static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
-        event.register(PIGEON.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING,
-                ModEntities::checkBirdSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        event.register(MAGPIE.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING,
-                ModEntities::checkBirdSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    public static void registerSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        event.register(PIGEON.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING,
+                ModEntities::checkBirdSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
+        event.register(MAGPIE.get(), SpawnPlacements.Type.ON_GROUND, Heightmap.Types.MOTION_BLOCKING,
+                ModEntities::checkBirdSpawnRules, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 }

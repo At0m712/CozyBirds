@@ -1,7 +1,7 @@
 plugins {
 	id 'java-library'
 	id 'maven-publish'
-	id 'net.neoforged.moddev' version "${moddev_version}"
+	id 'net.neoforged.moddev.legacyforge' version "${moddev_version}"
 	id 'me.modmuss50.mod-publish-plugin' version '2.0.0'
 }
 
@@ -9,16 +9,17 @@ version = project.version
 group = project.group
 
 base {
-	archivesName = "cozybirds-1.21.1-neoforge"
+	archivesName = "cozybirds-1.20.1-forge"
 }
 
 java {
 	withSourcesJar()
-	toolchain.languageVersion = JavaLanguageVersion.of(21)
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
 }
 
-neoForge {
-	version = project.neo_version
+legacyForge {
+	version = project.forge_version
 
 	runs {
 		client {
@@ -40,14 +41,14 @@ processResources {
 	def version = project.version
 	inputs.property "version", version
 
-	filesMatching("META-INF/neoforge.mods.toml") {
+	filesMatching("META-INF/mods.toml") {
 		expand "version": version
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
-	options.release = 21
+	options.release = 17
 }
 
 jar {
@@ -60,29 +61,29 @@ jar {
 }
 
 publishMods {
-	file = jar.archiveFile
+	file = reobfJar.archiveFile
 	changelog = providers.fileContents(layout.projectDirectory.file("CHANGELOG.md")).asText.get()
 	type = STABLE
-	version = "${project.version}+1.21.1-neoforge"
-	modLoaders.add("neoforge")
+	version = "${project.version}+1.20.1-forge"
+	modLoaders.add("forge")
 
 	curseforge {
-		displayName = "${project.name} ${project.version} (1.21.1 NeoForge)"
+		displayName = "${project.name} ${project.version} (1.20.1 Forge)"
 		projectId = project.curseforge_id
 		accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
 		changelogType = "markdown"
 
-		minecraftVersions.add("1.21.1")
+		minecraftVersions.add("1.20.1")
 
 		client = true
 		server = true
 	}
 
 	modrinth {
-		displayName = "${project.name} ${project.version} (1.21.1 NeoForge)"
+		displayName = "${project.name} ${project.version} (1.20.1 Forge)"
 		projectId = project.modrinth_id
 		accessToken = providers.environmentVariable("MODRINTH_TOKEN")
 
-		minecraftVersions.add("1.21.1")
+		minecraftVersions.add("1.20.1")
 	}
 }

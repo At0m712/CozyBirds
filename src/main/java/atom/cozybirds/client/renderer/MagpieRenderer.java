@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class MagpieRenderer extends MobRenderer<MagpieEntity, MagpieModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(CozyBirds.MOD_ID, "textures/entity/magpie/magpie.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(CozyBirds.MOD_ID, "textures/entity/magpie/magpie.png");
 
     public MagpieRenderer(EntityRendererProvider.Context context) {
         super(context, new MagpieModel(context.bakeLayer(MagpieModel.LAYER_LOCATION)), 0.20F);

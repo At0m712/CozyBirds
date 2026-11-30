@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 
 public abstract class BirdEntity extends Animal implements FlyingAnimal {
@@ -60,9 +60,9 @@ public abstract class BirdEntity extends Animal implements FlyingAnimal {
     protected BirdEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
         this.moveControl = new FlyingMoveControl(this, 10, false);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, -1.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
-        this.setPathfindingMalus(PathType.COCOA, -1.0F);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, -1.0F);
+        this.setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, -1.0F);
+        this.setPathfindingMalus(BlockPathTypes.COCOA, -1.0F);
     }
 
     public static AttributeSupplier.Builder createBirdAttributes() {
@@ -81,9 +81,9 @@ public abstract class BirdEntity extends Animal implements FlyingAnimal {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_PERCHED, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_PERCHED, false);
     }
 
     public boolean isPerched() {
@@ -277,7 +277,7 @@ public abstract class BirdEntity extends Animal implements FlyingAnimal {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(net.minecraft.world.entity.player.Player player) {
         return !this.isFlying() && !this.isPerched();
     }
 

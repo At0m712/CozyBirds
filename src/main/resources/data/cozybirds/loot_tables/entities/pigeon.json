@@ -22,11 +22,10 @@
                 "max": 1.0,
                 "min": 0.0
               },
-              "enchantment": "minecraft:looting",
-              "function": "minecraft:enchanted_count_increase"
+              "function": "minecraft:looting_enchant"
             }
           ],
-          "name": "cozybirds:flamingo_feather"
+          "name": "cozybirds:pigeon_feather"
         }
       ],
       "rolls": 1.0

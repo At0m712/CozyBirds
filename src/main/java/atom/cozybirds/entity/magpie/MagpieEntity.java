@@ -62,7 +62,8 @@ public class MagpieEntity extends BirdEntity {
         this.goalSelector.addGoal(1, new BirdFleeExplosionGoal(this));
         this.goalSelector.addGoal(2, new PanicGoal(this, 1.6));
         this.goalSelector.addGoal(3, new BreedGoal(this, 1.0));
-        this.goalSelector.addGoal(3, new TemptGoal(this, 1.15, stack -> isFood(stack), false));
+        this.goalSelector.addGoal(3, new TemptGoal(this, 1.15, net.minecraft.world.item.crafting.Ingredient.of(
+                Items.WHEAT_SEEDS, Items.PUMPKIN_SEEDS, Items.GOLD_NUGGET, Items.IRON_NUGGET, Items.SWEET_BERRIES), false));
         this.goalSelector.addGoal(4, new MagpiePerchInTreeGoal(this));
         this.goalSelector.addGoal(5, new MagpieFlockFlightGoal(this));
         this.goalSelector.addGoal(6, new MagpieHighFlightGoal(this));

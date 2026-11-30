@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 
 public class PigeonModel extends HierarchicalModel<PigeonEntity> {
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(CozyBirds.MOD_ID, "pigeon"), "main");
+            new ModelLayerLocation(new ResourceLocation(CozyBirds.MOD_ID, "pigeon"), "main");
 
     private final ModelPart root;
     private final ModelPart body;

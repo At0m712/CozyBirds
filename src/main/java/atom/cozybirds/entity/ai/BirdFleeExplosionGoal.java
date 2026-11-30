@@ -44,7 +44,7 @@ public class BirdFleeExplosionGoal extends Goal {
                 Entity::isAlive
         );
         if (!tnts.isEmpty()) {
-            this.dangerEntity = tnts.getFirst();
+            this.dangerEntity = tnts.get(0);
             return true;
         }
 
@@ -55,7 +55,7 @@ public class BirdFleeExplosionGoal extends Goal {
                 c -> c.isAlive() && (c.isIgnited() || c.getSwellDir() > 0)
         );
         if (!creepers.isEmpty()) {
-            this.dangerEntity = creepers.getFirst();
+            this.dangerEntity = creepers.get(0);
             return true;
         }
 

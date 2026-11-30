@@ -15,7 +15,7 @@ public enum PigeonVariant {
     PigeonVariant(int id, String name) {
         this.id = id;
         this.name = name;
-        this.texture = ResourceLocation.fromNamespaceAndPath(CozyBirds.MOD_ID, "textures/entity/pigeon/" + name + ".png");
+        this.texture = new ResourceLocation(CozyBirds.MOD_ID, "textures/entity/pigeon/" + name + ".png");
     }
 
     public int getId() {
