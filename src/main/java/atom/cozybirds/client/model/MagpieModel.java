@@ -1,24 +1,20 @@
 package atom.cozybirds.client.model;
 
 import atom.cozybirds.CozyBirds;
-import atom.cozybirds.client.renderer.state.MagpieRenderState;
-import net.minecraft.client.model.EntityModel;
+import atom.cozybirds.entity.magpie.MagpieEntity;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/**
- * High-definition 256x256 Eurasian Magpie (Pica pica) model.
- * Built with rich anatomical proportions (large HD model) that scales down
- * in the renderer to realistic IRL size with razor-sharp plumage fidelity.
- */
-public class MagpieModel extends EntityModel<MagpieRenderState> {
+public class MagpieModel extends HierarchicalModel<MagpieEntity> {
     public static final ModelLayerLocation LAYER_LOCATION =
-            new ModelLayerLocation(Identifier.fromNamespaceAndPath(CozyBirds.MOD_ID, "magpie"), "main");
+            new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(CozyBirds.MOD_ID, "magpie"), "main");
 
+    private final ModelPart root;
     private final ModelPart body;
     private final ModelPart head;
     private final ModelPart rightWingFolded;
@@ -30,7 +26,7 @@ public class MagpieModel extends EntityModel<MagpieRenderState> {
     private final ModelPart tail;
 
     public MagpieModel(ModelPart root) {
-        super(root);
+        this.root = root;
         this.body = root.getChild("body");
         this.head = root.getChild("head");
         this.rightWingFolded = root.getChild("rightWingFolded");
@@ -40,6 +36,11 @@ public class MagpieModel extends EntityModel<MagpieRenderState> {
         this.rightLeg = root.getChild("rightLeg");
         this.leftLeg = root.getChild("leftLeg");
         this.tail = root.getChild("tail");
+    }
+
+    @Override
+    public ModelPart root() {
+        return this.root;
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -72,7 +73,6 @@ public class MagpieModel extends EntityModel<MagpieRenderState> {
                 PartPose.offset(5.0F, 8.0F, -3.0F));
 
         // 4. Flying Wings: Wide outstretched wings (22 units span per wing = 54 units wingspan total)
-        // Leading edge at Z = -3.0F, trailing edge at Z = 8.0F (strictly within body, never overflows to tail)
         partdefinition.addOrReplaceChild("rightWingFlying",
                 CubeListBuilder.create().texOffs(0, 65)
                         .addBox(-22.0F, -0.75F, -3.0F, 22.0F, 1.5F, 11.0F, new CubeDeformation(0.0F)),
@@ -83,7 +83,7 @@ public class MagpieModel extends EntityModel<MagpieRenderState> {
                         .addBox(0.0F, -0.75F, -3.0F, 22.0F, 1.5F, 11.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(5.0F, 8.0F, -2.0F));
 
-        // 5. The ONLY Tail: Attached cleanly to rear of body (never overlaps with wings)
+        // 5. The ONLY Tail: Attached cleanly to rear of body
         partdefinition.addOrReplaceChild("tail",
                 CubeListBuilder.create().texOffs(0, 30)
                         .addBox(-3.0F, -1.0F, 0.0F, 6.0F, 2.0F, 26.0F, new CubeDeformation(0.0F)),
@@ -109,53 +109,49 @@ public class MagpieModel extends EntityModel<MagpieRenderState> {
     }
 
     @Override
-    public void setupAnim(MagpieRenderState state) {
-        this.resetPose();
+    public void setupAnim(MagpieEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+        this.root().getAllParts().forEach(ModelPart::resetPose);
 
-        float fp = state.flightProgress;
+        float fp = entity.getFlightProgress(0.0F);
         float ground = 1.0F - fp;
-        float headYaw = state.yRot * ((float)Math.PI / 180F);
-        float headPitch = state.xRot * ((float)Math.PI / 180F);
+        float headYawAngle = netHeadYaw * ((float)Math.PI / 180F);
+        float headPitchAngle = headPitch * ((float)Math.PI / 180F);
 
         // Head tracking
-        this.head.yRot = headYaw * (1.0F - fp * 0.4F);
-        this.head.xRot = headPitch * 0.5F;
+        this.head.yRot = headYawAngle * (1.0F - fp * 0.4F);
+        this.head.xRot = headPitchAngle * 0.5F;
 
         // Walking / Hopping ground gait
         float walkLegR = 0.0F;
         float walkLegL = 0.0F;
-        if (state.walkAnimationSpeed > 0.02F && ground > 0.5F) {
-            float walkPos = state.walkAnimationPos;
-            float walkSpeed = Math.min(state.walkAnimationSpeed, 1.0F);
+        if (limbSwingAmount > 0.02F && ground > 0.5F) {
+            float walkPos = limbSwing;
+            float walkSpeed = Math.min(limbSwingAmount, 1.0F);
 
             walkLegR = Mth.cos(walkPos * 1.6F) * 0.70F * walkSpeed;
             walkLegL = Mth.cos(walkPos * 1.6F + (float)Math.PI) * 0.70F * walkSpeed;
 
-            // Tail bobbing and balance
             this.tail.yRot = Mth.sin(walkPos * 1.6F) * 0.20F * walkSpeed;
             this.tail.xRot += Mth.cos(walkPos * 3.2F) * 0.08F * walkSpeed;
         }
 
         // Perched posture
-        if (state.isPerched && ground > 0.5F) {
+        if (entity.isPerched() && ground > 0.5F) {
             walkLegR = 0.20F;
             walkLegL = 0.20F;
-            this.tail.xRot = 0.45F + 0.05F * Mth.sin(state.ageInTicks * 0.12F);
+            this.tail.xRot = 0.45F + 0.05F * Mth.sin(ageInTicks * 0.12F);
             this.body.xRot = 0.08F;
         }
 
         // FLIGHT VS GROUND POSTURE
         if (fp > 0.05F) {
-            // Flight: outstretch wide wings, hide folded wings
             this.rightWingFolded.visible = false;
             this.leftWingFolded.visible = false;
             this.rightWingFlying.visible = true;
             this.leftWingFlying.visible = true;
 
-            // Fuselage aerodynamic attitude: body leveled forward
             this.body.xRot = Mth.lerp(fp, 0.0F, 0.12F);
 
-            // Legs retracted into plumage during flight (clean aerodynamic silhouette, no dangling legs!)
             boolean showLegs = fp < 0.35F;
             this.rightLeg.visible = showLegs;
             this.leftLeg.visible = showLegs;
@@ -166,25 +162,20 @@ public class MagpieModel extends EntityModel<MagpieRenderState> {
                 this.leftLeg.y = Mth.lerp(fp, 16.0F, 14.5F);
             }
 
-            // Single tail aligned horizontally into slipstream
             this.tail.xRot = Mth.lerp(fp, 0.35F, 0.05F);
-            this.tail.xRot += Mth.sin(state.flapAngle * 0.5F) * 0.06F * fp;
+            this.tail.xRot += Mth.sin(entity.getFlapAngle(0.0F) * 0.5F) * 0.06F * fp;
 
-            // Organic flap-bounding: birds alternate between vigorous wingbeats and locked-wing glides
-            // Each bird has a completely independent cycle length and phase based on state.entityId
-            int id = Math.abs(state.entityId);
-            int cycleLength = 40 + ((id * 7) % 20); // 40 to 60 ticks per flap/glide cycle
+            int id = Math.abs(entity.getId());
+            int cycleLength = 40 + ((id * 7) % 20);
             int phaseOffset = ((id * 19) % cycleLength);
-            int currentTick = (int)(state.ageInTicks + phaseOffset) % cycleLength;
+            int currentTick = (int)(ageInTicks + phaseOffset) % cycleLength;
             if (currentTick < 0) currentTick += cycleLength;
 
-            // Staggered gliding: ~14 ticks locked in glide, rest flapping
             boolean isGliding = currentTick < 14;
             float flapAmp = isGliding ? 0.05F : 0.55F;
 
-            // Wings flapping rhythmically up and down
-            float flap = Mth.sin(state.flapAngle);
-            float flapCos = Mth.cos(state.flapAngle);
+            float flap = Mth.sin(entity.getFlapAngle(0.0F));
+            float flapCos = Mth.cos(entity.getFlapAngle(0.0F));
 
             this.rightWingFlying.zRot = (flap * flapAmp - 0.04F) * fp;
             this.leftWingFlying.zRot = (-flap * flapAmp + 0.04F) * fp;
@@ -192,21 +183,18 @@ public class MagpieModel extends EntityModel<MagpieRenderState> {
             this.rightWingFlying.xRot = flapCos * flapAmp * 0.22F * fp;
             this.leftWingFlying.xRot = flapCos * flapAmp * 0.22F * fp;
 
-            // Aerodynamic lift wave
             float wave = flap * flapAmp * 0.45F * fp;
             this.body.y += wave;
             this.head.y += wave;
             this.tail.y += wave;
 
-            // Banking in murmuration turns
-            float bank = state.bank;
+            float bank = entity.getBank(0.0F) * fp;
             this.body.zRot += bank * 0.8F;
             this.head.zRot += bank * 0.4F;
             this.tail.zRot -= bank * 0.4F;
             this.rightWingFlying.zRot += bank * 0.5F;
             this.leftWingFlying.zRot += bank * 0.5F;
         } else {
-            // Ground / Perched: Folded wings neatly tucked along flanks, hide flying wings
             this.rightWingFolded.visible = true;
             this.leftWingFolded.visible = true;
             this.rightWingFlying.visible = false;

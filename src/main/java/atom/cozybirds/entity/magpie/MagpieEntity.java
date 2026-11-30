@@ -10,7 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -22,8 +22,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
@@ -45,13 +44,12 @@ public class MagpieEntity extends BirdEntity {
     }
 
     public static AttributeSupplier.Builder createMagpieAttributes() {
-        return Animal.createAnimalAttributes()
+        return createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 6.0)
                 .add(Attributes.FLYING_SPEED, 0.65)
                 .add(Attributes.MOVEMENT_SPEED, 0.25);
     }
 
-    @Override
     public float getFlapFrequency() {
         int id = Math.abs(this.getId());
         // Distinct frequency per bird (1.75 to 2.35) so wing strokes drift organically
@@ -88,7 +86,7 @@ public class MagpieEntity extends BirdEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-        MagpieEntity baby = ModEntities.MAGPIE.create(level, EntitySpawnReason.BREEDING);
+        MagpieEntity baby = ModEntities.MAGPIE.create(level);
         if (baby != null) {
             baby.setFlockId(this.getFlockId());
             if (this.hasFlockLeader()) {
@@ -141,7 +139,7 @@ public class MagpieEntity extends BirdEntity {
                             0.45,
                             (this.random.nextDouble() - 0.5) * 0.3
                     ));
-                    this.playSound(getFlapSound(), 0.15F, 1.0F);
+                    this.playSound(SoundEvents.PARROT_FLY, 0.15F, 1.0F);
                 }
             } else {
                 this.groundTicks = 0;
@@ -207,19 +205,19 @@ public class MagpieEntity extends BirdEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        super.addAdditionalSaveData(output);
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
         if (this.flockId != null) {
-            output.putString("FlockId", this.flockId.toString());
+            tag.putString("FlockId", this.flockId.toString());
         }
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        super.readAdditionalSaveData(input);
-        if (input.getString("FlockId").isPresent()) {
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("FlockId")) {
             try {
-                this.flockId = UUID.fromString(input.getStringOr("FlockId", ""));
+                this.flockId = UUID.fromString(tag.getString("FlockId"));
             } catch (Exception ignored) {}
         }
     }

@@ -4,15 +4,15 @@ import atom.cozybirds.client.model.*;
 import atom.cozybirds.client.renderer.*;
 import atom.cozybirds.registry.ModEntities;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 
 public class CozyBirdsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         // Register Model Layers (V1: Pigeon & Magpie)
-        ModelLayerRegistry.registerModelLayer(PigeonModel.LAYER_LOCATION, PigeonModel::createBodyLayer);
-        ModelLayerRegistry.registerModelLayer(MagpieModel.LAYER_LOCATION, MagpieModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(PigeonModel.LAYER_LOCATION, PigeonModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(MagpieModel.LAYER_LOCATION, MagpieModel::createBodyLayer);
         /* V2 birds: commented for V1
         ModelLayerRegistry.registerModelLayer(FalconModel.LAYER_LOCATION, FalconModel::createBodyLayer);
         ModelLayerRegistry.registerModelLayer(FlamingoModel.LAYER_LOCATION, FlamingoModel::createBodyLayer);

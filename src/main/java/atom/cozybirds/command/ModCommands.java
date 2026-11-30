@@ -15,7 +15,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 
 import java.util.List;
 import java.util.UUID;
@@ -146,7 +146,7 @@ public class ModCommands {
 
         if (s.equals("pigeon") || s.equals("pigeons")) {
             for (int i = 0; i < count; i++) {
-                PigeonEntity pigeon = ModEntities.PIGEON.create(level, EntitySpawnReason.COMMAND);
+                PigeonEntity pigeon = ModEntities.PIGEON.create(level);
                 if (pigeon != null) {
                     double ox = (player.getRandom().nextDouble() - 0.5) * 4.0;
                     double oz = (player.getRandom().nextDouble() - 0.5) * 4.0;
@@ -166,7 +166,7 @@ public class ModCommands {
             double pz = player.getZ();
 
             for (int i = 0; i < count; i++) {
-                MagpieEntity magpie = ModEntities.MAGPIE.create(level, EntitySpawnReason.COMMAND);
+                MagpieEntity magpie = ModEntities.MAGPIE.create(level);
                 if (magpie != null) {
                     magpie.setFlockId(flockUuid);
                     double ox = (player.getRandom().nextDouble() - 0.5) * 3.0;

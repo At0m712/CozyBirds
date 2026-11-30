@@ -1,7 +1,7 @@
 package atom.cozybirds.entity.pigeon;
 
 import atom.cozybirds.CozyBirds;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 public enum PigeonVariant {
     CITY(0, "pigeon_city"),
@@ -9,26 +9,27 @@ public enum PigeonVariant {
     LIGHT(2, "pigeon_light");
 
     private final int id;
-    private final Identifier texture;
+    private final String name;
+    private final ResourceLocation texture;
 
     PigeonVariant(int id, String name) {
         this.id = id;
-        this.texture = Identifier.fromNamespaceAndPath(CozyBirds.MOD_ID, "textures/entity/pigeon/" + name + ".png");
+        this.name = name;
+        this.texture = ResourceLocation.fromNamespaceAndPath(CozyBirds.MOD_ID, "textures/entity/pigeon/" + name + ".png");
     }
 
     public int getId() {
-        return this.id;
+        return id;
     }
 
-    public Identifier getTexture() {
-        return this.texture;
+    public ResourceLocation getTexture() {
+        return texture;
     }
 
     public static PigeonVariant byId(int id) {
-        PigeonVariant[] values = values();
-        if (id < 0 || id >= values.length) {
-            return CITY;
+        for (PigeonVariant v : values()) {
+            if (v.id == id) return v;
         }
-        return values[id];
+        return CITY;
     }
 }

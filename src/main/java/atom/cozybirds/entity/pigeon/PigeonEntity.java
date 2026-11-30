@@ -17,7 +17,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -32,8 +32,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.phys.Vec3;
@@ -73,7 +72,7 @@ public class PigeonEntity extends BirdEntity {
     }
 
     public static AttributeSupplier.Builder createPigeonAttributes() {
-        return Animal.createAnimalAttributes()
+        return createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 6.0)
                 .add(Attributes.FLYING_SPEED, 0.75)
                 .add(Attributes.MOVEMENT_SPEED, 0.22);
@@ -144,7 +143,6 @@ public class PigeonEntity extends BirdEntity {
         this.entityData.set(DATA_VARIANT_ID, variant.getId());
     }
 
-    @Override
     public float getFlapFrequency() {
         return 1.73F; // 5.5 Hz (real-world pigeon: 5 to 6 Hz, rapid steady wing beats)
     }
@@ -199,7 +197,7 @@ public class PigeonEntity extends BirdEntity {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
-                                        EntitySpawnReason spawnReason, SpawnGroupData spawnGroupData) {
+                                        MobSpawnType spawnReason, SpawnGroupData spawnGroupData) {
         PigeonVariant[] variants = PigeonVariant.values();
         this.setVariant(variants[this.random.nextInt(variants.length)]);
         return super.finalizeSpawn(level, difficulty, spawnReason, spawnGroupData);
@@ -235,7 +233,7 @@ public class PigeonEntity extends BirdEntity {
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
-        PigeonEntity baby = ModEntities.PIGEON.create(level, EntitySpawnReason.BREEDING);
+        PigeonEntity baby = ModEntities.PIGEON.create(level);
         if (baby != null && otherParent instanceof PigeonEntity otherPigeon) {
             baby.setVariant(this.random.nextBoolean() ? this.getVariant() : otherPigeon.getVariant());
         }
@@ -315,15 +313,15 @@ public class PigeonEntity extends BirdEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        super.addAdditionalSaveData(output);
-        output.putInt("Variant", this.getVariant().getId());
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Variant", this.getVariant().getId());
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        super.readAdditionalSaveData(input);
-        this.setVariant(PigeonVariant.byId(input.getIntOr("Variant", 0)));
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.setVariant(PigeonVariant.byId(tag.getInt("Variant")));
     }
 
     public static class PigeonMoveControl extends net.minecraft.world.entity.ai.control.MoveControl {
@@ -405,7 +403,7 @@ public class PigeonEntity extends BirdEntity {
 
                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
                 int topY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                if (topY <= level.getMinY() || topY >= level.getMaxY() - 2) continue;
+                if (topY <= level.getMinBuildHeight() || topY >= level.getMaxBuildHeight() - 2) continue;
 
                 // Priority: perches (roof edges, chains, fences, leaves, slabs, walls)
                 mut.set(x, topY - 1, z);
@@ -557,7 +555,7 @@ public class PigeonEntity extends BirdEntity {
 
                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
                 int topY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                if (topY <= level.getMinY() || topY >= level.getMaxY() - 2) continue;
+                if (topY <= level.getMinBuildHeight() || topY >= level.getMaxBuildHeight() - 2) continue;
 
                 // Priority: check for perches (rooftops, roof edges, chains, fences, leaves, slabs)
                 mut.set(x, topY - 1, z);
@@ -733,7 +731,7 @@ public class PigeonEntity extends BirdEntity {
                 BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
                 for (int dy = 0; dy <= 16; dy++) {
                     mut.set(currentPos.getX(), currentPos.getY() - dy, currentPos.getZ());
-                    if (mut.getY() < level.getMinY()) break;
+                    if (mut.getY() < level.getMinBuildHeight()) break;
                     BlockState state = level.getBlockState(mut);
                     if (state.isSolid() || BirdEntity.isValidPerch(level, mut)) {
                         targetFloorY = mut.getY() + 1.0;
@@ -871,7 +869,7 @@ public class PigeonEntity extends BirdEntity {
         public void tick() {
             this.ticksRemaining--;
             if (this.ticksRemaining % 8 == 0) {
-                this.pigeon.playSound(SoundEvents.CHICKEN_STEP.value(), 0.12F, 1.5F);
+                this.pigeon.playSound(SoundEvents.CHICKEN_STEP, 0.12F, 1.5F);
             }
         }
 

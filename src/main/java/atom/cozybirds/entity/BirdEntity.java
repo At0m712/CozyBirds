@@ -2,22 +2,24 @@ package atom.cozybirds.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.FlyingAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -31,11 +33,9 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
-public abstract class BirdEntity extends Animal {
+public abstract class BirdEntity extends Animal implements FlyingAnimal {
     private static final EntityDataAccessor<Boolean> DATA_PERCHED =
             SynchedEntityData.defineId(BirdEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -60,13 +60,13 @@ public abstract class BirdEntity extends Animal {
     protected BirdEntity(EntityType<? extends Animal> entityType, Level level) {
         super(entityType, level);
         this.moveControl = new FlyingMoveControl(this, 10, false);
-        this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, -1.0F);
-        this.setPathfindingMalus(PathType.FIRE, -1.0F);
+        this.setPathfindingMalus(PathType.DANGER_FIRE, -1.0F);
+        this.setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
         this.setPathfindingMalus(PathType.COCOA, -1.0F);
     }
 
     public static AttributeSupplier.Builder createBirdAttributes() {
-        return Animal.createAnimalAttributes()
+        return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 6.0)
                 .add(Attributes.FLYING_SPEED, 0.4)
                 .add(Attributes.MOVEMENT_SPEED, 0.2);
@@ -100,107 +100,65 @@ public abstract class BirdEntity extends Animal {
     public void startPerching(BlockPos pos, int durationTicks) {
         this.perchPos = pos;
         this.perchTicks = durationTicks;
-        Vec3 perchVec = getPerchPosition(this.level(), pos);
-        this.teleportTo(perchVec.x, perchVec.y, perchVec.z);
-        this.setDeltaMovement(Vec3.ZERO);
         this.setPerched(true);
-
-        // If perching on an edge, orient facing outward towards the drop
-        for (Direction dir : Direction.Plane.HORIZONTAL) {
-            BlockPos neighbor = pos.relative(dir);
-            if (this.level().getBlockState(neighbor).isAir()) {
-                float targetYaw = dir.toYRot();
-                this.setYRot(targetYaw);
-                this.yBodyRot = targetYaw;
-                this.yHeadRot = targetYaw;
-                break;
-            }
-        }
+        this.setDeltaMovement(Vec3.ZERO);
+        this.moveTo(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, this.getYRot(), 0.0F);
     }
 
     public void stopPerching() {
-        if (isPerched()) {
-            this.setPerched(false);
-            this.perchPos = null;
-            this.perchTicks = 0;
-            // Launch up into flight
-            this.setDeltaMovement(new Vec3(
-                    (this.random.nextDouble() - 0.5) * 0.2,
-                    0.35,
-                    (this.random.nextDouble() - 0.5) * 0.2
-            ));
-            this.playSound(getFlapSound(), 0.15F, 1.0F);
-        }
-    }
-
-    public static boolean isBlockEdge(LevelReader level, BlockPos pos, BlockState state) {
-        if (!state.isSolid()) {
-            return false;
-        }
-        BlockPos.MutableBlockPos mut = new BlockPos.MutableBlockPos();
-        for (Direction dir : Direction.Plane.HORIZONTAL) {
-            mut.set(pos.getX() + dir.getStepX(), pos.getY(), pos.getZ() + dir.getStepZ());
-            BlockState neighborState = level.getBlockState(mut);
-            if (neighborState.isAir() || !neighborState.isSolid()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public static boolean isBlockEdge(LevelReader level, BlockPos pos) {
-        return isBlockEdge(level, pos, level.getBlockState(pos));
+        this.perchPos = null;
+        this.perchTicks = 0;
+        this.setPerched(false);
     }
 
     public static boolean isValidPerch(LevelReader level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        BlockPos above = pos.above();
-        BlockState aboveState = level.getBlockState(above);
-        if (!aboveState.isAir() && aboveState.isSolid()) {
-            return false;
-        }
+        if (state.isAir()) return false;
 
-        // Horizontal chain
-        if (state.getBlock() instanceof ChainBlock
-                && state.hasProperty(RotatedPillarBlock.AXIS)
-                && state.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Y) {
+        if (state.getBlock() instanceof FenceBlock ||
+            state.getBlock() instanceof WallBlock ||
+            state.getBlock() instanceof ChainBlock ||
+            state.getBlock() instanceof LanternBlock) {
             return true;
         }
 
-        // Fences and walls
-        if (state.is(BlockTags.FENCES) || state.getBlock() instanceof FenceBlock) return true;
-        if (state.is(BlockTags.WALLS) || state.getBlock() instanceof WallBlock) return true;
+        if (state.getBlock() instanceof SlabBlock) {
+            return state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM;
+        }
 
-        // Tree leaves
-        if (state.is(BlockTags.LEAVES)) return true;
+        if (state.getBlock() instanceof StairBlock) {
+            return true;
+        }
 
-        // Slabs and stairs
-        if (state.getBlock() instanceof SlabBlock) return true;
-        if (state.getBlock() instanceof StairBlock) return true;
+        if (state.is(BlockTags.LEAVES)) {
+            return true;
+        }
 
-        // Lanterns
-        if (state.getBlock() instanceof LanternBlock) return true;
+        if (state.getBlock() instanceof RotatedPillarBlock) {
+            return state.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Y;
+        }
 
-        // Roof edges, parapets, building borders
-        return isBlockEdge(level, pos, state);
+        return false;
     }
 
     public static Vec3 getPerchPosition(LevelReader level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        if (state.getBlock() instanceof ChainBlock) {
-            return new Vec3(pos.getX() + 0.5, pos.getY() + 0.52, pos.getZ() + 0.5);
+        double yOffset = 1.0;
+
+        if (state.getBlock() instanceof FenceBlock || state.getBlock() instanceof WallBlock) {
+            yOffset = 1.5;
         } else if (state.getBlock() instanceof SlabBlock) {
-            if (state.hasProperty(SlabBlock.TYPE) && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) {
-                return new Vec3(pos.getX() + 0.5, pos.getY() + 0.50, pos.getZ() + 0.5);
-            }
-            return new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+            yOffset = (state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM) ? 0.5 : 1.0;
         } else if (state.getBlock() instanceof LanternBlock) {
-            return new Vec3(pos.getX() + 0.5, pos.getY() + 0.56, pos.getZ() + 0.5);
-        } else {
-            return new Vec3(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
+            yOffset = 0.5625;
+        } else if (state.getBlock() instanceof ChainBlock) {
+            yOffset = 0.5;
         }
+
+        return new Vec3(pos.getX() + 0.5, pos.getY() + yOffset, pos.getZ() + 0.5);
     }
 
+    @Override
     public boolean isFlying() {
         return !this.onGround() && !this.isPerched();
     }
@@ -247,10 +205,11 @@ public abstract class BirdEntity extends Animal {
                     return;
                 }
 
-                // Check for nearby scary players
-                Player closestPlayer = this.level().getNearestPlayer(this, 3.5);
-                if (closestPlayer != null && !closestPlayer.isDiscrete()) {
-                    stopPerching();
+                Player nearestPlayer = this.level().getNearestPlayer(this, 3.5);
+                if (nearestPlayer != null && !nearestPlayer.isSpectator() && !nearestPlayer.isCreative()) {
+                    if (this.random.nextFloat() < 0.25F) {
+                        stopPerching();
+                    }
                 }
             }
         }
@@ -259,30 +218,28 @@ public abstract class BirdEntity extends Animal {
     private void calculateFlapping() {
         this.oFlap = this.flap;
         this.oFlapSpeed = this.flapSpeed;
+
         boolean airborne = !this.onGround() && !this.isPerched() && !this.isPassenger();
-        this.flapSpeed += (airborne ? 4 : -1) * 0.3F;
-        this.flapSpeed = Mth.clamp(this.flapSpeed, 0.0F, 1.0F);
 
-        if (airborne && this.flapping < 1.0F) {
-            this.flapping = 1.0F;
+        if (airborne) {
+            float flapSpeedTarget = 1.0F;
+            this.flapSpeed = Mth.lerp(0.3F, this.flapSpeed, flapSpeedTarget);
+
+            float flapIncrement = 0.55F;
+            this.flap += flapIncrement;
+            this.flapping = (Mth.sin(this.flap) + 1.0F) * 0.5F;
+        } else {
+            this.flapSpeed = Mth.lerp(0.3F, this.flapSpeed, 0.0F);
+            this.flapping = 0.0F;
         }
-        this.flapping *= 0.9F;
-
-        Vec3 delta = this.getDeltaMovement();
-        if (airborne && delta.y < 0.0) {
-            this.setDeltaMovement(delta.multiply(1.0, 0.6, 1.0));
-        }
-
-        float freq = getFlapFrequency();
-        this.flap += airborne ? (freq * this.flapSpeed) : (this.flapping * 1.2F);
-    }
-
-    public float getFlapFrequency() {
-        return 1.73F; // Default ~5.5 Hz
     }
 
     public float getFlapAngle(float partialTick) {
         return Mth.lerp(partialTick, this.oFlap, this.flap);
+    }
+
+    public float getFlapSpeed(float partialTick) {
+        return Mth.lerp(partialTick, this.oFlapSpeed, this.flapSpeed);
     }
 
     public float getFlightProgress(float partialTick) {
@@ -298,67 +255,66 @@ public abstract class BirdEntity extends Animal {
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        if (this.isPerched()) {
-            stopPerching();
-        }
-        // Panicked launch into air when hurt
-        this.setDeltaMovement(new Vec3(
-                (this.random.nextDouble() - 0.5) * 0.4,
-                0.5,
-                (this.random.nextDouble() - 0.5) * 0.4
-        ));
-        return super.hurtServer(level, source, amount);
-    }
-
-    @Override
-    public boolean isPushable() {
-        return !this.isFlying() && !this.isPerched();
+    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+        return false;
     }
 
     @Override
     protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
-        // Birds take no fall damage while flapping
     }
 
     @Override
-    public boolean shouldRenderAtSqrDistance(double distanceSqr) {
-        double maxDist = 96.0 * getViewScale();
-        return distanceSqr < maxDist * maxDist;
+    public boolean hurt(DamageSource source, float amount) {
+        if (this.isPerched()) {
+            stopPerching();
+        }
+        return super.hurt(source, amount);
     }
 
     @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return !this.isPersistenceRequired() && !this.hasCustomName();
-    }
-
-    protected SoundEvent getFlapSound() {
-        return SoundEvents.PARROT_FLY;
+    public boolean isFood(net.minecraft.world.item.ItemStack stack) {
+        return false;
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
-        super.addAdditionalSaveData(output);
-        output.putBoolean("Perched", this.isPerched());
+    public boolean canBeLeashed() {
+        return !this.isFlying() && !this.isPerched();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource damageSource) {
+        return SoundEvents.PARROT_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.PARROT_DEATH;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        this.playSound(SoundEvents.PARROT_STEP, 0.15F, 1.0F);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Perched", this.isPerched());
         if (this.perchPos != null) {
-            output.putInt("PerchX", this.perchPos.getX());
-            output.putInt("PerchY", this.perchPos.getY());
-            output.putInt("PerchZ", this.perchPos.getZ());
-            output.putInt("PerchTicks", this.perchTicks);
+            tag.putInt("PerchX", this.perchPos.getX());
+            tag.putInt("PerchY", this.perchPos.getY());
+            tag.putInt("PerchZ", this.perchPos.getZ());
+            tag.putInt("PerchTicks", this.perchTicks);
         }
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
-        super.readAdditionalSaveData(input);
-        boolean perched = input.getBooleanOr("Perched", false);
-        this.setPerched(perched);
-        if (perched && input.getInt("PerchX").isPresent()) {
-            int x = input.getIntOr("PerchX", 0);
-            int y = input.getIntOr("PerchY", 0);
-            int z = input.getIntOr("PerchZ", 0);
-            this.perchPos = new BlockPos(x, y, z);
-            this.perchTicks = input.getIntOr("PerchTicks", 200);
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.setPerched(tag.getBoolean("Perched"));
+        if (tag.contains("PerchX")) {
+            this.perchPos = new BlockPos(tag.getInt("PerchX"), tag.getInt("PerchY"), tag.getInt("PerchZ"));
+            this.perchTicks = tag.getInt("PerchTicks");
         }
     }
 }

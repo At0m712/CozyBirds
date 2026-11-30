@@ -14,7 +14,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -32,7 +32,7 @@ public class BirdWorldSpawner {
     private static int tickCounter = 0;
 
     public static void init() {
-        ServerTickEvents.END_LEVEL_TICK.register(BirdWorldSpawner::tickWorld);
+        ServerTickEvents.END_WORLD_TICK.register(BirdWorldSpawner::tickWorld);
     }
 
     private static void tickWorld(ServerLevel level) {
@@ -71,7 +71,7 @@ public class BirdWorldSpawner {
     }
 
     private static void spawnFlockNearPlayer(ServerLevel level, ServerPlayer player, RandomSource random) {
-        long dayTime = level.getOverworldClockTime() % 24000;
+        long dayTime = level.getDayTime() % 24000;
         boolean isNight = dayTime >= 12500;
 
         float playerYaw = player.getYRot();
@@ -98,7 +98,7 @@ public class BirdWorldSpawner {
             }
 
             int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, spawnX, spawnZ);
-            if (surfaceY < level.getMinY() + 2 || surfaceY > level.getMaxY() - 10) {
+            if (surfaceY < level.getMinBuildHeight() + 2 || surfaceY > level.getMaxBuildHeight() - 10) {
                 continue;
             }
 
@@ -165,7 +165,7 @@ public class BirdWorldSpawner {
                 int oz = (i == 0) ? 0 : (random.nextInt(spread) - (spread / 2));
                 int sy = level.getHeight(Heightmap.Types.WORLD_SURFACE, spawnX + ox, spawnZ + oz);
 
-                BirdEntity bird = species.create(level, EntitySpawnReason.NATURAL);
+                BirdEntity bird = species.create(level);
                 if (bird != null) {
                     if (species == ModEntities.PIGEON) {
                         // Check if we can perch on a rooftop, fence, chain, wall, or leaves
